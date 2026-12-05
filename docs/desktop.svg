@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 470" font-family="'DejaVu Sans Mono','Courier New',monospace">
+  <rect x="6" y="6" width="708" height="452" rx="48" fill="#24282c"/>
+  <rect x="18" y="18" width="684" height="404" rx="40" fill="#141619"/>
+  <rect x="43" y="35" width="634" height="361" rx="10" fill="#FF8200"/>
+  <circle cx="360" cy="438" r="19" fill="#FF8200" stroke="#000" stroke-width="2"/>
+  <!-- screen: native 240x135 -->
+  <g transform="translate(45,37) scale(2.625)">
+    <!-- status bar -->
+    <text x="4" y="11" font-size="9" fill="#000">PhantomStick</text>
+    <rect x="214" y="4" width="20" height="9" fill="none" stroke="#000"/>
+    <rect x="234" y="6" width="2" height="5" fill="#000"/>
+    <rect x="215" y="5" width="13" height="7" fill="#000"/>
+    <line x1="0" y1="15" x2="240" y2="15" stroke="#000"/>
+    <!-- mascot ghost -->
+    <g>
+      <rect x="55" y="70" width="30" height="34" rx="13" fill="#000"/>
+      <circle cx="61" cy="103" r="4" fill="#FF8200"/>
+      <circle cx="70" cy="103" r="4" fill="#FF8200"/>
+      <circle cx="79" cy="103" r="4" fill="#FF8200"/>
+      <rect x="55" y="104" width="30" height="5" fill="#FF8200"/>
+      <circle cx="64" cy="85" r="4" fill="#FF8200"/>
+      <circle cx="76" cy="85" r="4" fill="#FF8200"/>
+      <circle cx="65" cy="86" r="2" fill="#000"/>
+      <circle cx="77" cy="86" r="2" fill="#000"/>
+    </g>
+    <!-- speech bubble -->
+    <rect x="108" y="44" width="118" height="34" rx="6" fill="none" stroke="#000"/>
+    <polygon points="108,60 100,64 108,68" fill="#FF8200" stroke="#000" stroke-width="1"/>
+    <text x="167" y="64" font-size="10" fill="#000" text-anchor="middle">hack time?</text>
+    <!-- hint -->
+    <text x="120" y="131" font-size="9" fill="#7a3b00" text-anchor="middle">Press OK</text>
+  </g>
+</svg>

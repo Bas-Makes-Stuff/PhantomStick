@@ -1,0 +1,134 @@
+<div align="center">
+
+# 👻 PhantomStick
+
+**A Flipper-Zero–style multi-tool firmware for the M5StickC Plus2**
+
+Monochrome orange UI · icon menus · idle mascot · WiFi / BLE / IR tooling
+
+![platform](https://img.shields.io/badge/platform-ESP32--PICO-orange)
+![board](https://img.shields.io/badge/board-M5StickC%20Plus2-orange)
+![framework](https://img.shields.io/badge/framework-Arduino%20%2F%20PlatformIO-blue)
+![license](https://img.shields.io/badge/license-MIT-green)
+
+<img src="docs/desktop.svg" width="420" alt="PhantomStick idle screen">
+
+</div>
+
+> ⚠️ **For research and authorised testing only.**
+> Transmitting deauthentication/beacon frames, running rogue access points, or
+> flooding BLE advertisements can be **illegal** when used against networks,
+> devices or people without explicit permission. Only ever point these tools at
+> hardware **you own** or are **explicitly authorised to test**. You are solely
+> responsible for how you use this firmware.
+
+---
+
+## 📸 The UI
+
+<div align="center">
+<table>
+<tr>
+<td align="center"><img src="docs/menu.svg" width="330"><br><sub>Main menu — icon rows, inverted selection</sub></td>
+<td align="center"><img src="docs/ble_spam.svg" width="330"><br><sub>BLE Spam — "Sour Apple" &amp; friends</sub></td>
+</tr>
+<tr>
+<td align="center"><img src="docs/wifi_scan.svg" width="330"><br><sub>WiFi scanner with live list</sub></td>
+<td align="center"><img src="docs/desktop.svg" width="330"><br><sub>Idle desktop + phantom mascot</sub></td>
+</tr>
+</table>
+</div>
+
+---
+
+## ✨ Features
+
+### 📡 WiFi
+- **AP Scanner** — SSID / BSSID / channel / RSSI / security, sorted by signal, with a detail view
+- **Beacon Spam** — flood fake SSIDs (random / funny / rickroll), channel-hopping
+- **Deauth** — pick a target from a live scan, broadcast deauth + disassoc flood
+- **Sniffer** — promiscuous packet monitor, mgmt/data/ctrl split, live bar graph, channel hop/lock
+- **Evil Portal** — open SoftAP + captive DNS + fake login page, live credential capture counter
+
+### 🔵 Bluetooth (BLE)
+- **BLE Spam** — fast payload rotation across:
+  - **Apple (Sour Apple)** — AirPods / setup / Apple-TV pop-ups
+  - **Samsung** — Galaxy buds/watch pairing
+  - **Google Fast Pair** — Android device pop-ups
+  - **Windows SwiftPair**
+  - **All** — rotates every vector
+- **BLE Scanner** — nearby advertisers with name + RSSI
+
+### 🔴 Infrared
+- **TV-B-Gone** — sweeps NEC / Samsung / Sony power codes over the onboard IR LED
+
+### ⚙️ System
+- **Settings** — 4 themes, brightness, UI sound (saved to flash)
+- **Device Info** — chip, CPU, RAM, flash, battery, MAC
+- **About** — credits + usage note
+
+### 🎨 Themes
+`Flipper` (authentic orange) · `Flipper Dark` (orange-on-black) · `Phantom` (green) · `Ice` (cyan)
+
+---
+
+## 🕹️ Controls
+
+Two face buttons + the power button, Flipper-style:
+
+| Button | Action |
+|--------|--------|
+| **BtnB** (side)   | Down / Next / cycle option |
+| **BtnA** (front)  | OK / Select / start–stop |
+| **BtnA** (hold)   | Up / secondary action |
+| **PWR** (short)   | Back |
+
+---
+
+## 🔧 Build & Flash
+
+Requires [PlatformIO](https://platformio.org/).
+
+```bash
+pio run                 # build
+pio run -t upload       # flash the connected stick
+pio device monitor      # serial log @ 115200
+```
+
+The repo ships a custom 8 MB board definition in `boards/` (the stock platform
+only includes the 4 MB M5Stick-C). WiFi frame injection is enabled via the
+`-zmuldefs` link flag + an `ieee80211_raw_frame_sanity_check` override.
+
+---
+
+## 📁 Project layout
+
+```
+src/
+  main.cpp            entry point + menu tree
+  config.h            pins & tunables
+  core/               Input · Settings · App base · AppManager
+  ui/                 Theme · Icons + mascot · UI helpers · MenuApp
+  apps/
+    DesktopApp.h      idle mascot screen (root)
+    wifi/             scan · beacon · deauth · sniffer · evil portal
+    ble/              spam (Sour Apple…) · scan
+    ir/               TV-B-Gone
+    system/           settings · device info · about
+boards/               custom M5StickC Plus2 (8 MB) board definition
+docs/                 UI mockups
+```
+
+---
+
+## 🙏 Inspiration
+
+Built in the spirit of the great open ESP32 multi-tools —
+[ESP32 Marauder](https://github.com/justcallmekoko/ESP32Marauder),
+[Bruce](https://bruce.computer) and
+[CatHack](https://github.com/Stachugit/CatHack) — with an original UI, icons and
+the little phantom mascot.
+
+## 📜 License
+
+[MIT](LICENSE) © 2026 Bas-Makes-Stuff
