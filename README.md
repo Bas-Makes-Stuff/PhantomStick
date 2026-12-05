@@ -122,7 +122,7 @@ modern firmware burner for M5Stack devices on Windows. Just point it at
 Or with esptool:
 
 ```bash
-esptool.py --chip esp32 --baud 1500000 write_flash 0x0 PhantomStick-factory-v1.0.0.bin
+esptool.py --chip esp32 --baud 1500000 write_flash 0x0 PhantomStick-factory-v2.0.0.bin
 ```
 
 ## 🔧 Build from source

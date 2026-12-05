@@ -5,7 +5,7 @@
 #include <Arduino.h>
 
 #define FW_NAME     "PhantomStick"
-#define FW_VERSION  "1.1.0"
+#define FW_VERSION  "2.0.0"
 
 // ---- Display (M5GFX handles the ST7789, this is just our logical size) ------
 // We run the StickC Plus2 in landscape: 240 x 135.
