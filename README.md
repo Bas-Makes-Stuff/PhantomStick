@@ -55,11 +55,11 @@ Monochrome orange UI · icon menus · idle mascot · WiFi / BLE / IR tooling
 - **PMKID capture** — pulls the PMKID straight out of EAPOL message 1 (no client needed), exports `hashcat -m 16800`-ready lines
 - **PCAP Capture** — raw 802.11 frames to a real `.pcap`, download it from the Web UI and open in Wireshark
 - **Channel Analyzer** — live 1–13 histogram of packet rate or average RSSI per channel
-- **Karma** — capture the SSIDs phones are probing for and beacon them back so devices think their known networks are in range
+- **Karma** — capture the SSIDs phones are probing for, then press OK to launch a **real open AP** under that exact name + the Evil Portal login, straight away
 - **Pwn Mode** — autonomous pwnagotchi-style hunt: channel-hop, auto-deauth, harvest handshakes, feed the pet XP (hands-free)
 - **Deauth** — target one AP, **ATTACK ALL**, or harvest that AP's live clients and hit **one specific device**
 - **Wardrive** — continuously log unique APs to flash
-- **Evil Portal / Evil Twin** — SoftAP + captive DNS + fake login (Generic/Google/Apple/Microsoft), **clone any scanned SSID**, captures saved to flash
+- **Evil Portal / Evil Twin** — SoftAP + captive DNS + fake login (Generic/Google/Apple/Microsoft, or a **Custom** page you upload via the Web UI), **clone any scanned SSID**, captures saved to flash
 - **Log viewers** — browse Portal / Wardrive / Probe / EAPOL / PMKID logs on-device
 
 ### 🔵 Bluetooth (BLE)
@@ -141,7 +141,7 @@ modern firmware burner for M5Stack devices on Windows. Just point it at
 Or with esptool:
 
 ```bash
-esptool.py --chip esp32 --baud 1500000 write_flash 0x0 PhantomStick-factory-v2.1.0.bin
+esptool.py --chip esp32 --baud 1500000 write_flash 0x0 PhantomStick-factory-v2.1.1.bin
 ```
 
 ## 🔧 Build from source

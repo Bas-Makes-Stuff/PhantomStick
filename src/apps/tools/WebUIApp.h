@@ -89,6 +89,27 @@ private:
             _http.send(200, "text/html", "<meta http-equiv=refresh content='1;url=/'>Cleared.");
         });
 
+        // --- custom Evil Portal page -------------------------------------------
+        _http.on("/portal/upload", HTTP_POST,
+            [this]() {
+                _http.send(200, "text/html",
+                           "<meta http-equiv=refresh content='1;url=/'>Portal saved.");
+            },
+            [this]() {
+                HTTPUpload& up = _http.upload();
+                if (up.status == UPLOAD_FILE_START) {
+                    _portalFile = LittleFS.open("/portal_custom.html", FILE_WRITE);
+                } else if (up.status == UPLOAD_FILE_WRITE) {
+                    if (_portalFile) _portalFile.write(up.buf, up.currentSize);
+                } else if (up.status == UPLOAD_FILE_END) {
+                    if (_portalFile) _portalFile.close();
+                }
+            });
+        _http.on("/portal/clear", HTTP_POST, [this]() {
+            LittleFS.remove("/portal_custom.html");
+            _http.send(200, "text/html", "<meta http-equiv=refresh content='1;url=/'>Cleared.");
+        });
+
         // --- WiFi creds (for NTP / Net Tools) ---------------------------------
         _http.on("/save", HTTP_POST, [this]() {
             settings.saveWifi(_http.arg("ssid").c_str(), _http.arg("pass").c_str());
@@ -248,6 +269,15 @@ private:
         h += F("'><input name=pass type=password placeholder='WiFi password'>"
                "<button>Save WiFi</button></form>");
 
+        h += F("<h3>Custom Evil Portal page</h3>"
+               "<form method=POST action=/portal/upload enctype='multipart/form-data'>"
+               "<input type=file name=html accept='.html,.htm'>"
+               "<button>Upload custom page</button></form>"
+               "<form method=POST action=/portal/clear>"
+               "<button style='background:#333;color:#eee'>Clear custom page</button></form>"
+               "<div class=i>Needs a &lt;form action='/login' method='post'&gt; with "
+               "email/password fields. Select it as the \"Custom\" template on-device.</div>");
+
         h += F("<h3>Settings backup</h3>"
                "<a href='/settings.json'>Export settings.json</a>"
                "<form method=POST action=/settings/import enctype='multipart/form-data'>"
@@ -271,4 +301,5 @@ private:
     volatile bool _ota = false;
     bool        _otaShown = false;
     String      _importBuf;
+    File        _portalFile;
 };
