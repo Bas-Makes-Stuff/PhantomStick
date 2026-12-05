@@ -3,10 +3,12 @@
 //  ---------------------------------------------------------------------------
 //  A Flipper-style multi-tool firmware for the M5StickC Plus2.
 //  Menu grammar, status bar and controls mirror the Flipper Zero; artwork is
-//  original. Features: WiFi scan/beacon/deauth/sniffer/portal, BLE spam/scan,
-//  IR TV-B-Gone, settings, themes and device info.
+//  original. Features: WiFi scan/beacon/deauth/sniffer/portal/PMKID/PCAP,
+//  BLE spam/scan/beacon, IR TV-B-Gone, settings, themes, PIN lock, favorites,
+//  a Serial CLI, and device info.
 //
-//  Controls:  BtnB = Down/Next   BtnA = OK/Select   BtnA(hold) = Up/Alt
+//  Controls:  BtnB = Down/Next   BtnB(hold) = Favorite
+//             BtnA = OK/Select   BtnA(hold) = Up/Alt
 //             PWR  = Back
 // =============================================================================
 #include <M5Unified.h>
@@ -15,9 +17,11 @@
 #include "core/Storage.h"
 #include "core/Input.h"
 #include "core/AppManager.h"
+#include "core/SerialCli.h"
 #include "ui/MenuApp.h"
 #include "apps/DesktopApp.h"
 #include "apps/system/LogViewerApp.h"
+#include "apps/system/PinEntryApp.h"
 
 #include "apps/wifi/WifiScanApp.h"
 #include "apps/wifi/BeaconSpamApp.h"
@@ -31,6 +35,9 @@
 #include "apps/wifi/StationScanApp.h"
 #include "apps/wifi/KarmaApp.h"
 #include "apps/wifi/PwnagotchiApp.h"
+#include "apps/wifi/PmkidApp.h"
+#include "apps/wifi/PcapCaptureApp.h"
+#include "apps/wifi/ChannelAnalyzerApp.h"
 #include "apps/ble/BleSpamApp.h"
 #include "apps/ble/BleScanApp.h"
 #include "apps/ble/BadBleApp.h"
@@ -45,6 +52,7 @@
 #include "apps/tools/I2CScanApp.h"
 #include "apps/tools/PowerApp.h"
 #include "apps/tools/WebUIApp.h"
+#include "apps/tools/NetToolsApp.h"
 #include "apps/games/SnakeApp.h"
 #include "apps/system/SystemInfoApp.h"
 #include "apps/system/SettingsApp.h"
@@ -58,65 +66,88 @@ AppManager appMgr;
 // Sentinel returned by App::tick() to request "pop this screen".
 App* const App::BACK = reinterpret_cast<App*>(0x1);
 
+// ---- feature registry: one source of truth for every leaf app, so the
+//      category menus AND the Favorites menu stay in sync automatically ----
+enum Cat { WIFI, BLE, IR, TOOLS, GAMES };
+struct RegEntry {
+    Cat             cat;
+    const char*     key;
+    const char*     label;
+    Ico             icon;
+    MenuApp::Factory make;
+};
+
+static const RegEntry REGISTRY[] = {
+    {WIFI, "wifi.scan",      "Scan APs",    Ico::Wifi,  []{ return new WifiScanApp();        }},
+    {WIFI, "wifi.beacon",    "Beacon Spam", Ico::Radio, []{ return new BeaconSpamApp();      }},
+    {WIFI, "wifi.deauth",    "Deauth",      Ico::Skull, []{ return new DeauthApp();          }},
+    {WIFI, "wifi.deauthmon", "Deauth Mon",  Ico::Radio, []{ return new DeauthDetectorApp();  }},
+    {WIFI, "wifi.sniffer",   "Sniffer",     Ico::Wifi,  []{ return new SnifferApp();         }},
+    {WIFI, "wifi.chan",      "Chan. Analyzer", Ico::Radio, []{ return new ChannelAnalyzerApp(); }},
+    {WIFI, "wifi.probe",     "Probe Sniff", Ico::Wifi,  []{ return new ProbeSnifferApp();    }},
+    {WIFI, "wifi.stations",  "Stations",    Ico::Wifi,  []{ return new StationScanApp();     }},
+    {WIFI, "wifi.wardrive",  "Wardrive",    Ico::Radio, []{ return new WardriveApp();        }},
+    {WIFI, "wifi.handshake", "Handshake",   Ico::Skull, []{ return new HandshakeApp();       }},
+    {WIFI, "wifi.pmkid",     "PMKID",       Ico::Skull, []{ return new PmkidApp();           }},
+    {WIFI, "wifi.pcap",      "PCAP Capture",Ico::Radio, []{ return new PcapCaptureApp();     }},
+    {WIFI, "wifi.karma",     "Karma",       Ico::Skull, []{ return new KarmaApp();           }},
+    {WIFI, "wifi.pwn",       "Pwn Mode",    Ico::Skull, []{ return new PwnagotchiApp();      }},
+    {WIFI, "wifi.portal",    "Evil Portal", Ico::Skull, []{ return new EvilPortalApp();      }},
+
+    {BLE, "ble.spam",    "BLE Spam",     Ico::Skull,     []{ return new BleSpamApp();    }},
+    {BLE, "ble.scan",    "BLE Scan",     Ico::Bluetooth, []{ return new BleScanApp();    }},
+    {BLE, "ble.tracker", "Tracker Scan", Ico::Bluetooth, []{ return new AirTagScanApp(); }},
+    {BLE, "ble.beacon",  "BLE Beacon",   Ico::Bluetooth, []{ return new BleBeaconApp();  }},
+    {BLE, "ble.badble",  "BadBLE",       Ico::Skull,     []{ return new BadBleApp();     }},
+
+    {IR, "ir.tvbgone", "TV-B-Gone", Ico::IR, []{ return new TVBGoneApp(); }},
+    {IR, "ir.remote",  "IR Remote", Ico::IR, []{ return new IRRemoteApp();}},
+
+    {TOOLS, "tools.flashlight","Flashlight",Ico::Light,  []{ return new FlashlightApp(); }},
+    {TOOLS, "tools.level",     "Level",     Ico::Level,  []{ return new LevelApp();      }},
+    {TOOLS, "tools.clock",     "Clock",     Ico::Clock,  []{ return new ClockApp();      }},
+    {TOOLS, "tools.qr",        "QR Code",   Ico::Info,   []{ return new QRCodeApp();     }},
+    {TOOLS, "tools.i2c",       "I2C Scan",  Ico::System, []{ return new I2CScanApp();    }},
+    {TOOLS, "tools.net",       "Net Tools", Ico::Wifi,   []{ return new NetToolsApp();   }},
+    {TOOLS, "tools.webui",     "Web UI",    Ico::Wifi,   []{ return new WebUIApp();      }},
+    {TOOLS, "tools.power",     "Power",     Ico::System, []{ return new PowerApp();      }},
+
+    {GAMES, "games.snake", "Snake", Ico::Games, []{ return new SnakeApp(); }},
+};
+static constexpr int REGISTRY_N = (int)(sizeof(REGISTRY) / sizeof(REGISTRY[0]));
+
+static MenuApp* fillFromCategory(MenuApp* m, Cat c) {
+    for (int i = 0; i < REGISTRY_N; ++i)
+        if (REGISTRY[i].cat == c) m->add(REGISTRY[i].label, REGISTRY[i].icon, REGISTRY[i].make, REGISTRY[i].key);
+    return m;
+}
+
 // ---- menu tree --------------------------------------------------------------
 static App* makeWifiMenu() {
-    auto* m = new MenuApp("WiFi");
-    m->add("Scan APs",    Ico::Wifi,  []{ return new WifiScanApp();  });
-    m->add("Beacon Spam", Ico::Radio, []{ return new BeaconSpamApp();});
-    m->add("Deauth",      Ico::Skull, []{ return new DeauthApp();    });
-    m->add("Deauth Mon",  Ico::Radio, []{ return new DeauthDetectorApp(); });
-    m->add("Sniffer",     Ico::Wifi,  []{ return new SnifferApp();   });
-    m->add("Probe Sniff", Ico::Wifi,  []{ return new ProbeSnifferApp(); });
-    m->add("Stations",    Ico::Wifi,  []{ return new StationScanApp(); });
-    m->add("Wardrive",    Ico::Radio, []{ return new WardriveApp();  });
-    m->add("Handshake",   Ico::Skull, []{ return new HandshakeApp(); });
-    m->add("Karma",       Ico::Skull, []{ return new KarmaApp();     });
-    m->add("Pwn Mode",    Ico::Skull, []{ return new PwnagotchiApp();});
-    m->add("Evil Portal", Ico::Skull, []{ return new EvilPortalApp();});
-    m->add("Portal Logs", Ico::Info,  []{ return new LogViewerApp("Portal Log", "/portal.log"); });
-    m->add("Wardrive Log",Ico::Info,  []{ return new LogViewerApp("Wardrive", "/wardrive.log"); });
-    m->add("Probe Log",   Ico::Info,  []{ return new LogViewerApp("Probes", "/probes.log"); });
-    m->add("EAPOL Log",   Ico::Info,  []{ return new LogViewerApp("EAPOL", "/eapol.log"); });
+    auto* m = fillFromCategory(new MenuApp("WiFi"), WIFI);
+    m->add("Portal Logs", Ico::Info, []{ return new LogViewerApp("Portal Log", "/portal.log"); });
+    m->add("Wardrive Log",Ico::Info, []{ return new LogViewerApp("Wardrive", "/wardrive.log"); });
+    m->add("Probe Log",   Ico::Info, []{ return new LogViewerApp("Probes", "/probes.log"); });
+    m->add("EAPOL Log",   Ico::Info, []{ return new LogViewerApp("EAPOL", "/eapol.log"); });
+    m->add("PMKID Log",   Ico::Info, []{ return new LogViewerApp("PMKID", "/pmkid.log"); });
     return m;
 }
+static App* makeBleMenu()   { return fillFromCategory(new MenuApp("Bluetooth"), BLE); }
+static App* makeIrMenu()    { return fillFromCategory(new MenuApp("Infrared"),  IR); }
+static App* makeToolsMenu() { return fillFromCategory(new MenuApp("Tools"),     TOOLS); }
+static App* makeGamesMenu() { return fillFromCategory(new MenuApp("Games"),     GAMES); }
 
-static App* makeBleMenu() {
-    auto* m = new MenuApp("Bluetooth");
-    m->add("BLE Spam", Ico::Skull,     []{ return new BleSpamApp(); });
-    m->add("BLE Scan", Ico::Bluetooth, []{ return new BleScanApp(); });
-    m->add("Tracker Scan", Ico::Bluetooth, []{ return new AirTagScanApp(); });
-    m->add("BLE Beacon", Ico::Bluetooth, []{ return new BleBeaconApp(); });
-    m->add("BadBLE",   Ico::Skull,     []{ return new BadBleApp();  });
-    return m;
-}
-
-static App* makeIrMenu() {
-    auto* m = new MenuApp("Infrared");
-    m->add("TV-B-Gone",  Ico::IR, []{ return new TVBGoneApp();  });
-    m->add("IR Remote",  Ico::IR, []{ return new IRRemoteApp(); });
-    return m;
-}
-
-static App* makeToolsMenu() {
-    auto* m = new MenuApp("Tools");
-    m->add("Flashlight", Ico::Light,  []{ return new FlashlightApp(); });
-    m->add("Level",      Ico::Level,  []{ return new LevelApp();      });
-    m->add("Clock",      Ico::Clock,  []{ return new ClockApp();      });
-    m->add("QR Code",    Ico::Info,   []{ return new QRCodeApp();     });
-    m->add("I2C Scan",   Ico::System, []{ return new I2CScanApp();    });
-    m->add("Web UI",     Ico::Wifi,   []{ return new WebUIApp();      });
-    m->add("Power",      Ico::System, []{ return new PowerApp();      });
-    return m;
-}
-
-static App* makeGamesMenu() {
-    auto* m = new MenuApp("Games");
-    m->add("Snake", Ico::Games, []{ return new SnakeApp(); });
+static App* makeFavoritesMenu() {
+    auto* m = new MenuApp("Favorites");
+    for (int i = 0; i < REGISTRY_N; ++i)
+        if (settings.isFavorite(REGISTRY[i].key))
+            m->add(REGISTRY[i].label, REGISTRY[i].icon, REGISTRY[i].make, REGISTRY[i].key);
     return m;
 }
 
 static App* makeMainMenu() {
     auto* m = new MenuApp(FW_NAME);
+    m->add("Favorites",   Ico::Star,      makeFavoritesMenu);
     m->add("WiFi",        Ico::Wifi,      makeWifiMenu);
     m->add("Bluetooth",   Ico::Bluetooth, makeBleMenu);
     m->add("Infrared",    Ico::IR,        makeIrMenu);
@@ -142,6 +173,7 @@ void setup() {
     M5.Speaker.begin();
     M5.Speaker.setVolume(140);
     Input::begin();
+    SerialCli::begin();
 
     // splash: mascot + name
     {
@@ -161,10 +193,16 @@ void setup() {
         delay(900);
     }
 
-    appMgr.push(new DesktopApp(makeMainMenu));
+    if (settings.pinEnabled && settings.pin[0]) {
+        appMgr.push(new PinEntryApp(PinEntryApp::VERIFY,
+                                    []{ return new DesktopApp(makeMainMenu); }));
+    } else {
+        appMgr.push(new DesktopApp(makeMainMenu));
+    }
 }
 
 void loop() {
     appMgr.loop();
+    SerialCli::poll();
     delay(1);   // minimal yield: feeds the watchdog, keeps attack loops fast
 }

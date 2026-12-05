@@ -52,11 +52,15 @@ Monochrome orange UI · icon menus · idle mascot · WiFi / BLE / IR tooling
 - **Probe Sniffer** — capture the SSIDs phones nearby are searching for (logged)
 - **Station Scan** — list nearby client devices by MAC + RSSI
 - **Handshake / EAPOL** — detect WPA 4-way handshakes and log AP BSSIDs
+- **PMKID capture** — pulls the PMKID straight out of EAPOL message 1 (no client needed), exports `hashcat -m 16800`-ready lines
+- **PCAP Capture** — raw 802.11 frames to a real `.pcap`, download it from the Web UI and open in Wireshark
+- **Channel Analyzer** — live 1–13 histogram of packet rate or average RSSI per channel
 - **Karma** — capture the SSIDs phones are probing for and beacon them back so devices think their known networks are in range
 - **Pwn Mode** — autonomous pwnagotchi-style hunt: channel-hop, auto-deauth, harvest handshakes, feed the pet XP (hands-free)
+- **Deauth** — target one AP, **ATTACK ALL**, or harvest that AP's live clients and hit **one specific device**
 - **Wardrive** — continuously log unique APs to flash
 - **Evil Portal / Evil Twin** — SoftAP + captive DNS + fake login (Generic/Google/Apple/Microsoft), **clone any scanned SSID**, captures saved to flash
-- **Log viewers** — browse Portal / Wardrive / Probe / EAPOL logs on-device
+- **Log viewers** — browse Portal / Wardrive / Probe / EAPOL / PMKID logs on-device
 
 ### 🔵 Bluetooth (BLE)
 - **BLE Spam** — fast payload rotation with **per-advert MAC randomization**:
@@ -73,7 +77,20 @@ Monochrome orange UI · icon menus · idle mascot · WiFi / BLE / IR tooling
 
 ### 🧰 Tools
 - **Flashlight** · **IMU Bubble Level** · **Clock** (RTC, settable, **NTP sync** + timezone)
-- **QR Code** generator · **I2C Scanner** (Grove) · **Web UI** · **Power** (off/restart/sleep)
+- **QR Code** generator · **I2C Scanner** (Grove) · **Power** (off/restart/sleep)
+- **Net Tools** — join a real network with saved creds, then **TCP ping** and **port-scan** the gateway
+- **Web UI** — logs, WiFi config, OTA update, and settings export/import (see below)
+
+### 💻 Serial CLI
+Plug in over USB (115200 baud) and type `help` for a Marauder-style command
+line: `scan`, `beacon start|stop`, `deauth <bssid|all> [sec]`, `blespam
+start|stop`, `status`, `ls` / `cat` / `rm` on captured logs, `xp add <n>`,
+`theme <0-3>`, `restart` — works alongside the on-device UI.
+
+### 🔒 Security & quick-launch
+- **PIN Lock** — require a 4-digit code at boot (Settings → PIN Lock)
+- **Auto-dim** — configurable idle timeout that dims the backlight, restored on any input
+- **Favorites** — hold **BtnB** on any app in a menu to star it; starred apps show up in the new **Favorites** menu on the home screen
 
 ### 🎮 Games
 - **Snake** (two-button control, speeds up)
@@ -82,8 +99,9 @@ Monochrome orange UI · icon menus · idle mascot · WiFi / BLE / IR tooling
 - An XP/leveling mascot on the home screen that grows as you use the firmware
 
 ### 🌐 Web UI
-- Starts an AP; browse device info and **download all captured logs** from a browser
-- Set the **WiFi credentials** used for NTP clock sync
+- Starts an AP; browse device info and **download all captured logs**, PMKID hashes, and the PCAP capture
+- Set the **WiFi credentials** used for NTP clock sync / Net Tools
+- **Settings export/import** — back up/restore as JSON (PIN and WiFi password are never exported)
 - **OTA update** — upload a new firmware `.bin` from your phone, no cable needed
 
 ### ⚙️ System
@@ -105,6 +123,7 @@ Two face buttons + the power button, Flipper-style:
 | Button | Action |
 |--------|--------|
 | **BtnB** (side)   | Down / Next / cycle option |
+| **BtnB** (hold)   | Toggle favorite (quick-launch) |
 | **BtnA** (front)  | OK / Select / start–stop |
 | **BtnA** (hold)   | Up / secondary action |
 | **PWR** (short)   | Back |
@@ -122,7 +141,7 @@ modern firmware burner for M5Stack devices on Windows. Just point it at
 Or with esptool:
 
 ```bash
-esptool.py --chip esp32 --baud 1500000 write_flash 0x0 PhantomStick-factory-v2.0.0.bin
+esptool.py --chip esp32 --baud 1500000 write_flash 0x0 PhantomStick-factory-v2.1.0.bin
 ```
 
 ## 🔧 Build from source

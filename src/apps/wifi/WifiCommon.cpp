@@ -42,12 +42,17 @@ int WifiCtl::scan(ApInfo* out, int maxN, uint32_t /*perChannelMs*/) {
     return cnt;
 }
 
+static bool s_active = false;
+
 void WifiCtl::beginRaw(uint8_t channel) {
     WiFi.mode(WIFI_MODE_STA);
     esp_wifi_start();
     esp_wifi_set_promiscuous(true);
     esp_wifi_set_channel(channel, WIFI_SECOND_CHAN_NONE);
+    s_active = true;
 }
+
+bool WifiCtl::isActive() { return s_active; }
 
 void WifiCtl::setChannel(uint8_t channel) {
     esp_wifi_set_channel(channel, WIFI_SECOND_CHAN_NONE);
@@ -60,6 +65,7 @@ bool WifiCtl::send(const uint8_t* frame, int len) {
 void WifiCtl::stop() {
     esp_wifi_set_promiscuous(false);
     WiFi.mode(WIFI_OFF);
+    s_active = false;
 }
 
 int WifiCtl::buildBeacon(uint8_t* buf, const char* ssid, const uint8_t* src,

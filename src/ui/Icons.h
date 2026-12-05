@@ -7,7 +7,7 @@
 
 enum class Ico : uint8_t {
     None, Wifi, Bluetooth, IR, Settings, Info, System, Skull, Radio, Games,
-    Light, Clock, Level, Tools
+    Light, Clock, Level, Tools, Star, Lock
 };
 
 namespace Icons {
@@ -26,6 +26,8 @@ static const uint16_t LIGHT[11]  = {0x070,0x088,0x104,0x104,0x104,0x088,0x070,0x
 static const uint16_t CLOCK[11]  = {0x0F8,0x104,0x202,0x222,0x232,0x202,0x202,0x104,0x0F8,0,0};
 static const uint16_t LEVEL[11]  = {0x020,0x020,0x020,0x3FE,0x020,0x020,0x020,0,0,0,0};
 static const uint16_t WRENCH[11] = {0x00C,0x01C,0x018,0x030,0x060,0x0C0,0x180,0x380,0x300,0,0};
+static const uint16_t STAR[11]   = {0x010,0x010,0x1FE,0x0FC,0x3FE,0x1C6,0x102,0x102,0,0,0};
+static const uint16_t LOCKI[11]  = {0x070,0x088,0x088,0x0F8,0x0F8,0x0F8,0x0F8,0x0F8,0x0F8,0,0};
 
 inline const uint16_t* bits(Ico i) {
     switch (i) {
@@ -42,6 +44,8 @@ inline const uint16_t* bits(Ico i) {
         case Ico::Clock:     return CLOCK;
         case Ico::Level:     return LEVEL;
         case Ico::Tools:     return WRENCH;
+        case Ico::Star:      return STAR;
+        case Ico::Lock:      return LOCKI;
         default:             return nullptr;
     }
 }

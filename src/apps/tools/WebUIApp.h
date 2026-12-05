@@ -1,14 +1,17 @@
 // =============================================================================
 //  WebUIApp.h  -  Starts an AP + web server to:
 //                 - view device info
-//                 - browse / download captured logs
-//                 - set the WiFi creds used for NTP sync
+//                 - browse / download captured logs, PMKID hashes, PCAP
+//                 - set the WiFi creds used for NTP sync / Net Tools
+//                 - export / import settings as JSON (PIN + WiFi password
+//                   are never exported, for safety)
 //                 - OTA firmware update (upload a new .bin from your phone)
 // =============================================================================
 #pragma once
 #include "core/App.h"
 #include "ui/UI.h"
 #include "core/Settings.h"
+#include "ui/Theme.h"
 #include <WiFi.h>
 #include <WebServer.h>
 #include <LittleFS.h>
@@ -72,17 +75,50 @@ private:
         serveFile("/probes",   "/probes.log");
         serveFile("/wardrive", "/wardrive.log");
         serveFile("/eapol",    "/eapol.log");
+        serveFile("/pmkid",    "/pmkid.log");
 
-        // --- WiFi creds (for NTP) --------------------------------------------
+        _http.on("/capture.pcap", HTTP_GET, [this]() {
+            File f = LittleFS.open("/capture.pcap", FILE_READ);
+            if (!f) { _http.send(404, "text/plain", "no capture yet"); return; }
+            _http.sendHeader("Content-Disposition", "attachment; filename=capture.pcap");
+            _http.streamFile(f, "application/vnd.tcpdump.pcap");
+            f.close();
+        });
+        _http.on("/capture/clear", HTTP_POST, [this]() {
+            LittleFS.remove("/capture.pcap");
+            _http.send(200, "text/html", "<meta http-equiv=refresh content='1;url=/'>Cleared.");
+        });
+
+        // --- WiFi creds (for NTP / Net Tools) ---------------------------------
         _http.on("/save", HTTP_POST, [this]() {
             settings.saveWifi(_http.arg("ssid").c_str(), _http.arg("pass").c_str());
             _http.send(200, "text/html",
                        "<meta http-equiv=refresh content='1;url=/'>Saved.");
         });
 
-        // --- OTA firmware update ---------------------------------------------
+        // --- settings export / import -----------------------------------------
+        _http.on("/settings.json", HTTP_GET, [this]() {
+            _http.send(200, "application/json", exportJson());
+        });
+        _http.on("/settings/import", HTTP_POST,
+            [this]() {
+                applyImport(_importBuf);
+                _importBuf = "";
+                _http.send(200, "text/html",
+                           "<meta http-equiv=refresh content='1;url=/'>Imported.");
+            },
+            [this]() {
+                HTTPUpload& up = _http.upload();
+                if (up.status == UPLOAD_FILE_START) _importBuf = "";
+                else if (up.status == UPLOAD_FILE_WRITE) {
+                    for (size_t i = 0; i < up.currentSize && _importBuf.length() < 4096; ++i)
+                        _importBuf += (char)up.buf[i];
+                }
+            });
+
+        // --- OTA firmware update -----------------------------------------------
         _http.on("/update", HTTP_POST,
-            [this]() {   // on complete
+            [this]() {
                 _http.sendHeader("Connection", "close");
                 _http.send(200, "text/html", Update.hasError()
                            ? "<h2>Update FAILED</h2>"
@@ -90,7 +126,7 @@ private:
                 delay(600);
                 ESP.restart();
             },
-            [this]() {   // on upload chunk
+            [this]() {
                 HTTPUpload& up = _http.upload();
                 if (up.status == UPLOAD_FILE_START) {
                     _ota = true;
@@ -114,8 +150,71 @@ private:
         });
     }
 
+    static String jsonEsc(const char* s) {
+        String o;
+        for (const char* p = s; *p; ++p) {
+            if (*p == '"' || *p == '\\') o += '\\';
+            o += *p;
+        }
+        return o;
+    }
+
+    String exportJson() {
+        String j = "{";
+        j += "\"brightness\":" + String(settings.brightness) + ",";
+        j += "\"theme\":" + String(settings.theme) + ",";
+        j += "\"sound\":" + String(settings.sound ? "true" : "false") + ",";
+        j += "\"dimSec\":" + String(settings.dimSec) + ",";
+        j += "\"tzMin\":" + String(settings.tzMin) + ",";
+        j += "\"wifiSsid\":\"" + jsonEsc(settings.wifiSsid) + "\",";
+        j += "\"favorites\":\"" + jsonEsc(settings.favorites) + "\",";
+        j += "\"pinEnabled\":" + String(settings.pinEnabled ? "true" : "false");
+        j += "}";
+        return j;
+    }
+
+    static long jsonInt(const String& body, const char* key, long def) {
+        String pat = String("\"") + key + "\":";
+        int i = body.indexOf(pat);
+        if (i < 0) return def;
+        return body.substring(i + pat.length()).toInt();
+    }
+    static bool jsonBool(const String& body, const char* key, bool def) {
+        String pat = String("\"") + key + "\":";
+        int i = body.indexOf(pat);
+        if (i < 0) return def;
+        return body.substring(i + pat.length(), i + pat.length() + 4) == "true";
+    }
+    static String jsonStr(const String& body, const char* key, const String& def) {
+        String pat = String("\"") + key + "\":\"";
+        int i = body.indexOf(pat);
+        if (i < 0) return def;
+        i += pat.length();
+        int j = body.indexOf('"', i);
+        if (j < 0) return def;
+        return body.substring(i, j);
+    }
+
+    void applyImport(const String& body) {
+        if (!body.length()) return;
+        settings.brightness = (uint8_t)jsonInt(body, "brightness", settings.brightness);
+        settings.theme      = (uint8_t)(jsonInt(body, "theme", settings.theme) % THEME_COUNT);
+        settings.sound      = jsonBool(body, "sound", settings.sound);
+        settings.dimSec     = (uint16_t)jsonInt(body, "dimSec", settings.dimSec);
+        settings.tzMin      = (int16_t)jsonInt(body, "tzMin", settings.tzMin);
+        settings.save();
+        settings.saveTz();
+        M5.Display.setBrightness(settings.brightness);
+
+        String ssid = jsonStr(body, "wifiSsid", "");
+        if (ssid.length()) settings.saveWifi(ssid.c_str(), settings.wifiPass);
+
+        String favs = jsonStr(body, "favorites", "");
+        if (favs.length()) settings.importFavorites(favs.c_str());
+    }
+
     String index() {
-        String h; h.reserve(1400);
+        String h; h.reserve(2200);
         h += F("<!doctype html><html><head><meta name=viewport "
                "content='width=device-width,initial-scale=1'><title>PhantomStick</title>"
                "<style>body{font-family:system-ui,Arial;background:#111;color:#eee;margin:0;padding:20px}"
@@ -136,14 +235,25 @@ private:
                "<a href='/portal'>Portal captures</a>"
                "<a href='/probes'>Probe requests</a>"
                "<a href='/wardrive'>Wardrive log</a>"
-               "<a href='/eapol'>EAPOL / handshakes</a>");
+               "<a href='/eapol'>EAPOL / handshakes</a>"
+               "<a href='/pmkid'>PMKID hashes (hashcat -m 16800)</a>"
+               "<a href='/capture.pcap'>Download capture.pcap</a>");
+        h += F("<form method=POST action=/capture/clear>"
+               "<button style='background:#333;color:#eee'>Clear PCAP</button></form>");
 
-        h += F("<h3>WiFi (for NTP clock)</h3>"
+        h += F("<h3>WiFi (for NTP clock / Net Tools)</h3>"
                "<form method=POST action=/save>"
                "<input name=ssid placeholder='WiFi SSID' value='");
         h += settings.wifiSsid;
         h += F("'><input name=pass type=password placeholder='WiFi password'>"
                "<button>Save WiFi</button></form>");
+
+        h += F("<h3>Settings backup</h3>"
+               "<a href='/settings.json'>Export settings.json</a>"
+               "<form method=POST action=/settings/import enctype='multipart/form-data'>"
+               "<input type=file name=cfg accept='.json'>"
+               "<button>Import settings.json</button></form>"
+               "<div class=i>PIN and WiFi password are never exported.</div>");
 
         h += F("<h3>Firmware update (OTA)</h3>"
                "<form method=POST action=/update enctype='multipart/form-data'>"
@@ -160,4 +270,5 @@ private:
     uint8_t     _clients = 0;
     volatile bool _ota = false;
     bool        _otaShown = false;
+    String      _importBuf;
 };

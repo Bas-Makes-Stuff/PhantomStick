@@ -29,6 +29,10 @@ namespace WifiCtl {
     // Tear the radio down.
     void stop();
 
+    // True while beginRaw() is active and not yet stop()'d. Lets background
+    // helpers (Serial CLI) avoid clashing with whatever app is driving radio.
+    bool isActive();
+
     // --- frame builders (write into `buf`, return length) ---
     int buildBeacon(uint8_t* buf, const char* ssid, const uint8_t* srcMac,
                     uint8_t channel);
