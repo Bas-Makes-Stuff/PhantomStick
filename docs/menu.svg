@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 470" font-family="'DejaVu Sans Mono','Courier New',monospace">
+  <rect x="6" y="6" width="708" height="452" rx="48" fill="#24282c"/>
+  <rect x="18" y="18" width="684" height="404" rx="40" fill="#141619"/>
+  <rect x="43" y="35" width="634" height="361" rx="10" fill="#FF8200"/>
+  <circle cx="360" cy="438" r="19" fill="#FF8200" stroke="#000" stroke-width="2"/>
+  <g transform="translate(45,37) scale(2.625)">
+    <!-- status bar -->
+    <text x="4" y="11" font-size="9" fill="#000">PhantomStick</text>
+    <rect x="214" y="4" width="20" height="9" fill="none" stroke="#000"/>
+    <rect x="234" y="6" width="2" height="5" fill="#000"/>
+    <rect x="215" y="5" width="13" height="7" fill="#000"/>
+    <line x1="0" y1="15" x2="240" y2="15" stroke="#000"/>
+
+    <!-- selected row (WiFi) -->
+    <rect x="1" y="18" width="233" height="13" rx="3" fill="#000"/>
+
+    <!-- row 0 WiFi (selected -> orange ink) -->
+    <g stroke="#FF8200" fill="#FF8200">
+      <rect x="6" y="26" width="2" height="3"/><rect x="10" y="24" width="2" height="5"/>
+      <rect x="14" y="21" width="2" height="8"/>
+    </g>
+    <text x="21" y="28" font-size="9" fill="#FF8200">WiFi</text>
+
+    <!-- row 1 Bluetooth -->
+    <g stroke="#000" stroke-width="1" fill="none">
+      <path d="M10,34 L14,38 L10,42 L10,33 L14,37 L10,41"/>
+    </g>
+    <text x="21" y="43" font-size="9" fill="#000">Bluetooth</text>
+
+    <!-- row 2 Infrared (remote) -->
+    <rect x="7" y="48" width="9" height="12" fill="none" stroke="#000"/>
+    <rect x="9" y="50" width="5" height="3" fill="#000"/>
+    <circle cx="11.5" cy="56" r="1" fill="#000"/>
+    <text x="21" y="58" font-size="9" fill="#000">Infrared</text>
+
+    <!-- row 3 Settings (sliders) -->
+    <g stroke="#000" stroke-width="1.4">
+      <line x1="6" y1="64" x2="16" y2="64"/><line x1="6" y1="68" x2="16" y2="68"/>
+      <line x1="6" y1="72" x2="16" y2="72"/>
+    </g>
+    <g fill="#FF8200" stroke="#000"><circle cx="9" cy="64" r="1.6"/><circle cx="13" cy="68" r="1.6"/><circle cx="8" cy="72" r="1.6"/></g>
+    <text x="21" y="73" font-size="9" fill="#000">Settings</text>
+
+    <!-- row 4 Device Info (chip) -->
+    <rect x="7" y="79" width="9" height="9" fill="none" stroke="#000"/>
+    <rect x="10" y="82" width="3" height="3" fill="#000"/>
+    <g stroke="#000"><line x1="9" y1="77" x2="9" y2="79"/><line x1="14" y1="77" x2="14" y2="79"/><line x1="9" y1="88" x2="9" y2="90"/><line x1="14" y1="88" x2="14" y2="90"/></g>
+    <text x="21" y="88" font-size="9" fill="#000">Device Info</text>
+
+    <!-- row 5 About (info) -->
+    <circle cx="11.5" cy="99" r="5.5" fill="none" stroke="#000"/>
+    <rect x="11" y="97" width="1.4" height="4" fill="#000"/><rect x="11" y="94.5" width="1.4" height="1.4" fill="#000"/>
+    <text x="21" y="103" font-size="9" fill="#000">About</text>
+
+    <!-- footer -->
+    <line x1="0" y1="121" x2="240" y2="121" stroke="#000"/>
+    <text x="4" y="131" font-size="9" fill="#7a3b00">B:Up/Dn  OK:Open  &lt;:Back</text>
+  </g>
+</svg>
