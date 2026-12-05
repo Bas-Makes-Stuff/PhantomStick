@@ -46,6 +46,7 @@ public:
             case Btn::Select:
                 if (!_items.empty() && _items[_sel].make) {
                     click();
+                    settings.addXp(3);     // feed the phantom pet
                     return _items[_sel].make();
                 }
                 return nullptr;
@@ -55,6 +56,15 @@ public:
 
     void draw() override {
         UI::header(title);
+        if (!_items.empty()) {              // position counter, left of battery
+            const Palette& p = theme();
+            char pos[12]; snprintf(pos, sizeof(pos), "%d/%d",
+                                   _sel + 1, (int)_items.size());
+            M5.Display.setFont(&fonts::Font0); M5.Display.setTextSize(1);
+            M5.Display.setTextColor(p.textDim, p.bg);
+            M5.Display.setTextDatum(middle_right);
+            M5.Display.drawString(pos, SCREEN_W - 30, UI::HEADER_H/2 - 1);
+        }
         UI::listIco((int)_items.size(), _sel,
                     [this](int i){ return _items[i].label.c_str(); },
                     [this](int i){ return _items[i].icon; });

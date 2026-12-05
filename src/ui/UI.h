@@ -98,6 +98,7 @@ inline void listIco(int count, int sel, LabelFn getLabel, IcoFn getIco) {
         M5.Display.drawString("- empty -", SCREEN_W/2, bodyTop() + bodyHeight()/2);
         return;
     }
+    uint16_t iconOff = (p.accent == p.bg) ? p.text : p.accent;  // color pop
     for (int r = 0; r < rows && (top + r) < count; ++r) {
         int i = top + r, y = bodyTop() + r * ROW_H;
         bool on = (i == sel);
@@ -106,9 +107,16 @@ inline void listIco(int count, int sel, LabelFn getLabel, IcoFn getIco) {
         if (on) M5.Display.fillRoundRect(1, y + 1, SCREEN_W - 5, ROW_H - 2, 3, p.accent);
         int tx = 6;
         Ico ic = getIco(i);
-        if (ic != Ico::None) { Icons::draw(5, y + (ROW_H - 11)/2, ic, fg); tx = 21; }
+        if (ic != Ico::None) {
+            Icons::draw(5, y + (ROW_H - 11)/2, ic, on ? fg : iconOff);
+            tx = 21;
+        }
         M5.Display.setTextColor(fg, bgc);
         M5.Display.drawString(getLabel(i), tx, y + ROW_H/2);
+        if (on) {   // Flipper-style "open" chevron at the right edge
+            int cx = SCREEN_W - 11, cy = y + ROW_H/2;
+            M5.Display.fillTriangle(cx, cy-3, cx, cy+3, cx+4, cy, p.bg);
+        }
     }
     scrollbar(count, rows, top);
 }

@@ -30,7 +30,7 @@ public:
             case Btn::Select: _run ? stop() : start(); markDirty(); return nullptr;
             default: break;
         }
-        if (_run && (millis() - _last) >= 8) { _last = millis(); advertiseOnce(); }
+        if (_run && (millis() - _last) >= 4) { _last = millis(); advertiseOnce(); }
         return nullptr;
     }
 

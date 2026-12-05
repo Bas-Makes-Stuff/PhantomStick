@@ -1,7 +1,7 @@
 // =============================================================================
 //  TVBGoneApp.h  -  Blast a sequence of TV "power" codes from the IR LED.
-//     Covers the most common protocols (NEC, Samsung, Sony) which between
-//     them switch off the large majority of televisions.
+//     Large multi-protocol database (NEC, Samsung, Sony, Panasonic, RC5/RC6,
+//     JVC) covering the vast majority of televisions worldwide.
 // =============================================================================
 #pragma once
 #include "core/App.h"
@@ -53,7 +53,7 @@ public:
     }
 
 private:
-    enum { P_NEC, P_SAMSUNG, P_SONY12, P_SONY15, P_SONY20 };
+    enum { P_NEC, P_SAMSUNG, P_SONY, P_PANA, P_RC5, P_RC6, P_JVC };
     struct Code { uint8_t proto; uint64_t data; uint16_t bits; };
 
     void blastNext() {
@@ -63,35 +63,71 @@ private:
         }
         const Code& c = CODES[_idx];
         switch (c.proto) {
-            case P_NEC:     _ir.sendNEC(c.data, c.bits); break;
-            case P_SAMSUNG: _ir.sendSAMSUNG(c.data, c.bits); break;
-            default:        _ir.sendSony(c.data, c.bits, 2); break; // 2 repeats
+            case P_NEC:     _ir.sendNEC(c.data, c.bits);         break;
+            case P_SAMSUNG: _ir.sendSAMSUNG(c.data, c.bits);     break;
+            case P_SONY:    _ir.sendSony(c.data, c.bits, 2);     break; // 2 reps
+            case P_PANA:    _ir.sendPanasonic64(c.data, c.bits); break;
+            case P_RC5:     _ir.sendRC5(c.data, c.bits);         break;
+            case P_RC6:     _ir.sendRC6(c.data, c.bits);         break;
+            case P_JVC:     _ir.sendJVC(c.data, c.bits);         break;
         }
         if (settings.sound) M5.Speaker.tone(3200, 6);
         _idx++;
         markDirty();
-        delay(45);
+        delay(40);
     }
 
     IRsend _ir{IR_TX_PIN};
     bool     _run = false;
     int      _idx = 0, _rounds = 0;
 
+    // Curated worldwide TV power-code database across the common protocols.
     static constexpr Code CODES[] = {
-        {P_NEC,     0x20DF10EF, 32},   // LG
-        {P_NEC,     0x807F08F7, 32},   // common NEC TV
-        {P_NEC,     0x00FF629D, 32},
-        {P_NEC,     0x01FE48B7, 32},
-        {P_NEC,     0x10EFEB14, 32},
-        {P_NEC,     0x57E3E817, 32},
-        {P_SAMSUNG, 0xE0E040BF, 32},   // Samsung
+        // --- NEC family (LG, Toshiba, Sharp, Vizio, Insignia, generics) ------
+        {P_NEC, 0x20DF10EF, 32},  // LG
+        {P_NEC, 0x20DF23DC, 32},  // LG alt
+        {P_NEC, 0x807F08F7, 32},  // common NEC TV
+        {P_NEC, 0x807F02FD, 32},
+        {P_NEC, 0x00FF629D, 32},
+        {P_NEC, 0x01FE48B7, 32},
+        {P_NEC, 0x10EFEB14, 32},
+        {P_NEC, 0x57E3E817, 32},
+        {P_NEC, 0x2FD48B7,  32},  // Toshiba
+        {P_NEC, 0x02FD48B7, 32},
+        {P_NEC, 0x2A4C28D7, 32},  // Sharp
+        {P_NEC, 0x40BF12ED, 32},  // Sharp alt
+        {P_NEC, 0x8166817E, 32},  // Panasonic (NEC frame)
+        {P_NEC, 0x4FB40BF,  32},  // RCA
+        {P_NEC, 0x1CE348B7, 32},  // Hisense
+        {P_NEC, 0xC73348B7, 32},  // Hisense alt
+        {P_NEC, 0x97483BC7, 32},  // TCL / Roku
+        {P_NEC, 0x7E8154AB, 32},  // Vizio
+        {P_NEC, 0x20DFC03F, 32},  // Philips (NEC frame)
+        {P_NEC, 0x20DF40BF, 32},
+        {P_NEC, 0xE13C8B7,  32},  // Element / Westinghouse
+        {P_NEC, 0x9FF60FA,  32},
+        {P_NEC, 0x807FE817, 32},
+        // --- Samsung ----------------------------------------------------------
+        {P_SAMSUNG, 0xE0E040BF, 32},
         {P_SAMSUNG, 0xE0E019E6, 32},
-        {P_SONY12,  0xA90,      12},   // Sony (3 sizes)
-        {P_SONY15,  0x750,      15},
-        {P_SONY20,  0xA90,      20},
-        {P_NEC,     0x2FD48B7,  32},   // Toshiba
-        {P_NEC,     0x2A4C28D7, 32},   // Sharp-ish
-        {P_NEC,     0x8166817E, 32},   // Panasonic-ish (NEC frame)
+        {P_SAMSUNG, 0xE0E09966, 32},
+        // --- Sony (12 / 15 / 20 bit) -----------------------------------------
+        {P_SONY, 0xA90, 12},
+        {P_SONY, 0xA90, 15},
+        {P_SONY, 0x750, 15},
+        {P_SONY, 0xA8B47, 20},
+        {P_SONY, 0xA90,  20},
+        // --- Panasonic (48-bit) ----------------------------------------------
+        {P_PANA, 0x40040100BCBD, 48},
+        {P_PANA, 0x400401000405, 48},
+        // --- Philips RC5 / RC6 ------------------------------------------------
+        {P_RC5, 0x0C,   13},
+        {P_RC5, 0x100C, 13},
+        {P_RC6, 0x0C,   20},
+        {P_RC6, 0x0,    20},
+        // --- JVC --------------------------------------------------------------
+        {P_JVC, 0xC5E8, 16},
+        {P_JVC, 0x3EC0, 16},
     };
 
 public:

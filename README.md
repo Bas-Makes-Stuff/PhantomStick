@@ -45,30 +45,56 @@ Monochrome orange UI · icon menus · idle mascot · WiFi / BLE / IR tooling
 
 ### 📡 WiFi
 - **AP Scanner** — SSID / BSSID / channel / RSSI / security, sorted by signal, with a detail view
-- **Beacon Spam** — flood fake SSIDs (random / funny / rickroll), channel-hopping
-- **Deauth** — pick a target from a live scan, broadcast deauth + disassoc flood
+- **Beacon Spam** — flood fake SSIDs (random / funny / rickroll / **clone nearby APs**), channel-hopping
+- **Deauth** — target one AP from a live scan, or **ATTACK ALL** across channels
+- **Deauth Monitor** — passively detect deauth/disassoc floods in the air
 - **Sniffer** — promiscuous packet monitor, mgmt/data/ctrl split, live bar graph, channel hop/lock
-- **Evil Portal** — open SoftAP + captive DNS + fake login page, live credential capture counter
+- **Probe Sniffer** — capture the SSIDs phones nearby are searching for (logged)
+- **Station Scan** — list nearby client devices by MAC + RSSI
+- **Handshake / EAPOL** — detect WPA 4-way handshakes and log AP BSSIDs
+- **Karma** — capture the SSIDs phones are probing for and beacon them back so devices think their known networks are in range
+- **Pwn Mode** — autonomous pwnagotchi-style hunt: channel-hop, auto-deauth, harvest handshakes, feed the pet XP (hands-free)
+- **Wardrive** — continuously log unique APs to flash
+- **Evil Portal / Evil Twin** — SoftAP + captive DNS + fake login (Generic/Google/Apple/Microsoft), **clone any scanned SSID**, captures saved to flash
+- **Log viewers** — browse Portal / Wardrive / Probe / EAPOL logs on-device
 
 ### 🔵 Bluetooth (BLE)
-- **BLE Spam** — fast payload rotation across:
+- **BLE Spam** — fast payload rotation with **per-advert MAC randomization**:
   - **Apple (Sour Apple)** — AirPods / setup / Apple-TV pop-ups
-  - **Samsung** — Galaxy buds/watch pairing
-  - **Google Fast Pair** — Android device pop-ups
-  - **Windows SwiftPair**
-  - **All** — rotates every vector
+  - **Samsung** · **Google Fast Pair** · **Windows SwiftPair** · **All**
 - **BLE Scanner** — nearby advertisers with name + RSSI
+- **Tracker Scan** — detect AirTag / Find My / Tile / Samsung SmartTag nearby
+- **BLE Beacon** — broadcast a steady **iBeacon** or **Eddystone** (URL / UID) beacon
+- **BadBLE** — BLE HID keyboard that runs Rubber-Ducky-style payloads
 
 ### 🔴 Infrared
-- **TV-B-Gone** — sweeps NEC / Samsung / Sony power codes over the onboard IR LED
+- **TV-B-Gone** — sweeps a 40+ code worldwide power database (NEC / Samsung / Sony / Panasonic / Philips RC5–RC6 / JVC) over the onboard IR LED
+- **Universal Remote** — brand select (Samsung/LG/Sony/NEC) + power/volume/channel/mute
+
+### 🧰 Tools
+- **Flashlight** · **IMU Bubble Level** · **Clock** (RTC, settable, **NTP sync** + timezone)
+- **QR Code** generator · **I2C Scanner** (Grove) · **Web UI** · **Power** (off/restart/sleep)
+
+### 🎮 Games
+- **Snake** (two-button control, speeds up)
+
+### 🐾 Phantom Pet
+- An XP/leveling mascot on the home screen that grows as you use the firmware
+
+### 🌐 Web UI
+- Starts an AP; browse device info and **download all captured logs** from a browser
+- Set the **WiFi credentials** used for NTP clock sync
+- **OTA update** — upload a new firmware `.bin` from your phone, no cable needed
 
 ### ⚙️ System
 - **Settings** — 4 themes, brightness, UI sound (saved to flash)
-- **Device Info** — chip, CPU, RAM, flash, battery, MAC
-- **About** — credits + usage note
+- **Device Info** · **Controls** help · **About**
 
 ### 🎨 Themes
 `Flipper` (authentic orange) · `Flipper Dark` (orange-on-black) · `Phantom` (green) · `Ice` (cyan)
+
+### 🔌 Add-on ready (Grove)
+Code structure is ready to extend with **CC1101** (Sub-GHz), **PN532** (NFC/RFID) and **GPS** modules.
 
 ---
 

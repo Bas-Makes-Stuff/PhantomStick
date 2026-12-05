@@ -47,6 +47,9 @@ public:
             M5.Display.setTextDatum(middle_left);
             M5.Display.setTextColor(p.text, p.bg);
             M5.Display.drawString(FW_NAME, 4, 7);
+            char lvtxt[10]; snprintf(lvtxt, sizeof(lvtxt), "Lv%d", settings.level());
+            M5.Display.setTextColor(p.textDim, p.bg);
+            M5.Display.drawString(lvtxt, 150, 7);
             int lvl = M5.Power.getBatteryLevel();
             if (lvl >= 0) {
                 int gx = SCREEN_W - 26;
@@ -55,6 +58,17 @@ public:
                 M5.Display.fillRect(gx + 1, 4, 18 * lvl / 100, 7, p.text);
             }
             M5.Display.drawFastHLine(0, 15, SCREEN_W, p.accent);
+
+            // XP progress bar for the phantom pet
+            {
+                int L = settings.level();
+                uint32_t base = 16u*(L-1)*(L-1), next = 16u*L*L;
+                float frac = next > base ? (float)(settings.xp - base)/(next - base) : 0;
+                if (frac < 0) frac = 0; if (frac > 1) frac = 1;
+                int bx = 4, by = 19, bw = SCREEN_W - 8;
+                M5.Display.drawRect(bx, by, bw, 4, p.accent);
+                M5.Display.fillRect(bx+1, by+1, (int)((bw-2)*frac), 2, p.accent);
+            }
 
             // speech bubble outline + tail (static)
             M5.Display.drawRoundRect(bx, by, bw, bh, 6, p.accent);
@@ -81,9 +95,10 @@ public:
     }
 
 private:
-    static constexpr int LINES = 6;
+    static constexpr int LINES = 9;
     static constexpr const char* LINES_TXT[LINES] = {
-        "boo!", "hack time?", "...", "ready", "feed me wifi", "zzz"
+        "boo!", "hack time?", "...", "ready", "feed me wifi",
+        "sniff sniff", "got packets?", "spooky", "zzz"
     };
 
     MenuFactory _mk;
