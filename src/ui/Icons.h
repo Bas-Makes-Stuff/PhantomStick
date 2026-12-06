@@ -60,27 +60,30 @@ inline void draw(int x, int y, Ico i, uint16_t color) {
 }
 
 // The Phantom mascot: a friendly pixel ghost. baseY = bottom of the sprite.
-inline void mascot(int cx, int baseY, uint16_t fg, uint16_t bg, bool blink) {
-    const int w = 30, h = 34;
+// `s` scales the whole sprite (1.0 = the original 30x34).
+inline void mascot(int cx, int baseY, uint16_t fg, uint16_t bg, bool blink,
+                   float s = 1.0f) {
+    auto S = [s](int v){ return (int)(v * s + 0.5f); };
+    int w = S(30), h = S(34);
     int left = cx - w / 2, top = baseY - h;
-    M5.Display.fillRoundRect(left, top, w, h, 12, fg);
+    M5.Display.fillRoundRect(left, top, w, h, S(12), fg);
     // scalloped bottom (carve with background)
     for (int i = 0; i < 3; ++i)
-        M5.Display.fillCircle(left + 6 + i * 9, baseY - 1, 4, bg);
-    M5.Display.fillRect(left, baseY, w, 4, bg);
+        M5.Display.fillCircle(left + S(6) + i * S(9), baseY - 1, S(4), bg);
+    M5.Display.fillRect(left, baseY, w, S(4), bg);
     // eyes
-    int ey = top + 15;
-    M5.Display.fillCircle(cx - 6, ey, 4, bg);
-    M5.Display.fillCircle(cx + 6, ey, 4, bg);
+    int ey = top + S(15);
+    M5.Display.fillCircle(cx - S(6), ey, S(4), bg);
+    M5.Display.fillCircle(cx + S(6), ey, S(4), bg);
     if (!blink) {
-        M5.Display.fillCircle(cx - 5, ey + 1, 2, fg);
-        M5.Display.fillCircle(cx + 7, ey + 1, 2, fg);
+        M5.Display.fillCircle(cx - S(5), ey + S(1), S(2), fg);
+        M5.Display.fillCircle(cx + S(7), ey + S(1), S(2), fg);
     } else {
-        M5.Display.drawFastHLine(cx - 9, ey, 7, fg);
-        M5.Display.drawFastHLine(cx + 3, ey, 7, fg);
+        M5.Display.drawFastHLine(cx - S(9), ey, S(7), fg);
+        M5.Display.drawFastHLine(cx + S(3), ey, S(7), fg);
     }
-    // little blush / mouth
-    M5.Display.fillCircle(cx, ey + 9, 2, bg);
+    // little mouth
+    M5.Display.fillCircle(cx, ey + S(9), S(2), bg);
 }
 
 } // namespace Icons

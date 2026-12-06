@@ -117,17 +117,15 @@ private:
 
     void drawDead() {
         const Palette& p = theme();
-        UI::clear();
-        M5.Display.setFont(&fonts::Font0);
+        UI::banner("GAME OVER", nullptr);
+        char s[20]; snprintf(s, sizeof(s), "Score %d", _score);
+        M5.Display.setFont(UI_FONT_BODY);
         M5.Display.setTextDatum(middle_center);
         M5.Display.setTextColor(p.text, p.bg);
-        M5.Display.setTextSize(2);
-        M5.Display.drawString("GAME OVER", SCREEN_W/2, 44);
-        M5.Display.setTextSize(1);
-        char s[20]; snprintf(s, sizeof(s), "Score: %d", _score);
-        M5.Display.drawString(s, SCREEN_W/2, 74);
+        M5.Display.drawString(s, SCREEN_W/2, 90);
+        M5.Display.setFont(UI_FONT_SMALL);
         M5.Display.setTextColor(p.textDim, p.bg);
-        M5.Display.drawString("OK: retry   <: exit", SCREEN_W/2, 96);
+        M5.Display.drawString("OK: retry   <: exit", SCREEN_W/2, 112);
     }
 
     std::vector<Pt> _body;

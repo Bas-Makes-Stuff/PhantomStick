@@ -94,6 +94,8 @@ start|stop`, `status`, `ls` / `cat` / `rm` on captured logs, `xp add <n>`,
 
 ### 🎮 Games
 - **Snake** (two-button control, speeds up)
+- **Breakout** — brick breaker with angle-off-the-paddle physics
+- **Dino Run** — one-button endless runner, speeds up as you survive
 
 ### 🐾 Phantom Pet
 - An XP/leveling mascot on the home screen that grows as you use the firmware
@@ -141,7 +143,7 @@ modern firmware burner for M5Stack devices on Windows. Just point it at
 Or with esptool:
 
 ```bash
-esptool.py --chip esp32 --baud 1500000 write_flash 0x0 PhantomStick-factory-v2.1.1.bin
+esptool.py --chip esp32 --baud 1500000 write_flash 0x0 PhantomStick-factory-v2.2.0.bin
 ```
 
 ## 🔧 Build from source

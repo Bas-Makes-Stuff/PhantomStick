@@ -60,27 +60,18 @@ private:
 
     void drawDetail() {
         const ApInfo& a = _ap[_sel];
-        const Palette& p = theme();
         UI::clear();
         UI::header("AP Details");
-        M5.Display.setTextDatum(top_left);
-        M5.Display.setTextSize(1);
         int y = UI::bodyTop() + 2;
-        auto row = [&](const char* k, const String& v) {
-            M5.Display.setTextColor(p.textDim, p.bg);
-            M5.Display.drawString(k, 6, y);
-            M5.Display.setTextColor(p.text, p.bg);
-            M5.Display.drawString(v, 70, y);
-            y += 14;
-        };
         char mac[18];
         snprintf(mac, sizeof(mac), "%02X:%02X:%02X:%02X:%02X:%02X",
                  a.bssid[0],a.bssid[1],a.bssid[2],a.bssid[3],a.bssid[4],a.bssid[5]);
-        row("SSID", a.ssid);
-        row("BSSID", mac);
-        row("Channel", String(a.channel));
-        row("Signal", String((int)a.rssi) + " dBm");
-        row("Security", WifiCtl::encName(a.enc));
+        char buf[20];
+        y = UI::kv(y, "SSID", a.ssid);
+        y = UI::kv(y, "BSSID", mac);
+        snprintf(buf, sizeof(buf), "%d", a.channel);        y = UI::kv(y, "Channel", buf);
+        snprintf(buf, sizeof(buf), "%d dBm", (int)a.rssi);   y = UI::kv(y, "Signal", buf);
+        UI::kv(y, "Security", WifiCtl::encName(a.enc));
         UI::footer("-", "List", "Back");
     }
 

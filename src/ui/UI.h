@@ -10,10 +10,16 @@
 
 namespace UI {
 
-static constexpr int HEADER_H = 16;
+static constexpr int HEADER_H = 18;
 static constexpr int FOOTER_H = 14;
-static constexpr int ROW_H    = 15;
+static constexpr int ROW_H    = 19;
 static constexpr int LIST_TOP = HEADER_H + 1;
+
+// Shared fonts: a clean anti-aliased sans for titles/rows, tiny pixel font
+// for the dense footer hints. Switching these lifts every menu at once.
+#define UI_FONT_TITLE (&fonts::FreeSansBold9pt7b)
+#define UI_FONT_BODY  (&fonts::FreeSans9pt7b)
+#define UI_FONT_SMALL (&fonts::Font0)
 
 inline void clear() { M5.Display.fillScreen(theme().bg); }
 
@@ -21,20 +27,19 @@ inline int bodyTop()    { return LIST_TOP; }
 inline int bodyBottom() { return SCREEN_H - FOOTER_H - 1; }
 inline int bodyHeight() { return bodyBottom() - bodyTop(); }
 
-// Flipper-style status bar: title left, battery right, separator line.
+// Status bar: title left (clean bold font), battery right, separator line.
 inline void header(const char* title) {
     const Palette& p = theme();
     M5.Display.fillRect(0, 0, SCREEN_W, HEADER_H, p.bg);
-    M5.Display.setFont(&fonts::Font0);
+    M5.Display.setFont(UI_FONT_TITLE);
     M5.Display.setTextSize(1);
     M5.Display.setTextColor(p.text, p.bg);
     M5.Display.setTextDatum(middle_left);
-    M5.Display.drawString(title, 4, HEADER_H / 2 - 1);
+    M5.Display.drawString(title, 5, HEADER_H / 2);
 
     int lvl = M5.Power.getBatteryLevel();
     if (lvl >= 0) {
-        // little battery glyph
-        int bx = SCREEN_W - 26, by = 4, bw = 20, bh = 8;
+        int bx = SCREEN_W - 26, by = (HEADER_H - 9) / 2, bw = 20, bh = 9;
         M5.Display.drawRect(bx, by, bw, bh, p.text);
         M5.Display.fillRect(bx + bw, by + 2, 2, bh - 4, p.text);
         int fillw = (bw - 2) * lvl / 100;
@@ -42,6 +47,7 @@ inline void header(const char* title) {
         M5.Display.fillRect(bx + 1, by + 1, fillw, bh - 2, bc);
     }
     M5.Display.drawFastHLine(0, HEADER_H - 1, SCREEN_W, p.accent);
+    M5.Display.setFont(UI_FONT_SMALL);        // restore default for callers
 }
 
 inline void footer(const char* nextLbl, const char* selLbl, const char* backLbl) {
@@ -88,7 +94,7 @@ inline void listIco(int count, int sel, LabelFn getLabel, IcoFn getIco) {
     if (count > rows) { top = sel - rows/2; if (top<0) top=0;
                         if (top > count-rows) top = count-rows; }
     M5.Display.fillRect(0, bodyTop(), SCREEN_W, bodyHeight() + 1, p.bg);
-    M5.Display.setFont(&fonts::Font0);
+    M5.Display.setFont(UI_FONT_BODY);
     M5.Display.setTextSize(1);
     M5.Display.setTextDatum(middle_left);
 
@@ -96,6 +102,7 @@ inline void listIco(int count, int sel, LabelFn getLabel, IcoFn getIco) {
         M5.Display.setTextColor(p.textDim, p.bg);
         M5.Display.setTextDatum(middle_center);
         M5.Display.drawString("- empty -", SCREEN_W/2, bodyTop() + bodyHeight()/2);
+        M5.Display.setFont(UI_FONT_SMALL);
         return;
     }
     uint16_t iconOff = (p.accent == p.bg) ? p.text : p.accent;  // color pop
@@ -113,12 +120,13 @@ inline void listIco(int count, int sel, LabelFn getLabel, IcoFn getIco) {
         }
         M5.Display.setTextColor(fg, bgc);
         M5.Display.drawString(getLabel(i), tx, y + ROW_H/2);
-        if (on) {   // Flipper-style "open" chevron at the right edge
+        if (on) {   // "open" chevron at the right edge
             int cx = SCREEN_W - 11, cy = y + ROW_H/2;
-            M5.Display.fillTriangle(cx, cy-3, cx, cy+3, cx+4, cy, p.bg);
+            M5.Display.fillTriangle(cx, cy-4, cx, cy+4, cx+5, cy, p.bg);
         }
     }
     scrollbar(count, rows, top);
+    M5.Display.setFont(UI_FONT_SMALL);        // restore default for callers
 }
 
 // List without icons.
@@ -127,21 +135,36 @@ inline void list(int count, int sel, LabelFn getLabel) {
     listIco(count, sel, getLabel, [](int){ return Ico::None; });
 }
 
-// Centered status / confirmation screen.
+// Centered status / confirmation screen. Big crisp title + up to two lines.
 inline void banner(const char* title, const char* line1,
                    const char* line2 = nullptr, uint16_t color = 0) {
     const Palette& p = theme();
     if (!color) color = p.text;
     clear();
-    M5.Display.setFont(&fonts::Font0);
     M5.Display.setTextDatum(middle_center);
-    M5.Display.setTextColor(color, p.bg);
-    M5.Display.setTextSize(2);
-    M5.Display.drawString(title, SCREEN_W/2, 42);
     M5.Display.setTextSize(1);
+    M5.Display.setTextColor(color, p.bg);
+    M5.Display.setFont(&fonts::FreeSansBold18pt7b);
+    M5.Display.drawString(title, SCREEN_W/2, 46);
+    M5.Display.setFont(UI_FONT_BODY);
     M5.Display.setTextColor(p.text, p.bg);
-    if (line1) M5.Display.drawString(line1, SCREEN_W/2, 76);
-    if (line2) M5.Display.drawString(line2, SCREEN_W/2, 94);
+    if (line1) M5.Display.drawString(line1, SCREEN_W/2, 88);
+    if (line2) M5.Display.drawString(line2, SCREEN_W/2, 108);
+    M5.Display.setFont(UI_FONT_SMALL);
+}
+
+// One key/value detail row in the body font; returns the next y to draw at.
+// Great for "Details" screens — call top-down, then footer().
+inline int kv(int y, const char* k, const char* v) {
+    const Palette& p = theme();
+    M5.Display.setFont(UI_FONT_BODY);
+    M5.Display.setTextSize(1);
+    M5.Display.setTextDatum(top_left);
+    M5.Display.setTextColor(p.textDim, p.bg);
+    M5.Display.drawString(k, 6, y);
+    M5.Display.setTextColor(p.text, p.bg);
+    M5.Display.drawString(v, 92, y);
+    return y + 18;
 }
 
 } // namespace UI

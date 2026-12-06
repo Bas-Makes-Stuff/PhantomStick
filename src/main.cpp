@@ -54,6 +54,8 @@
 #include "apps/tools/WebUIApp.h"
 #include "apps/tools/NetToolsApp.h"
 #include "apps/games/SnakeApp.h"
+#include "apps/games/BreakoutApp.h"
+#include "apps/games/DinoApp.h"
 #include "apps/system/SystemInfoApp.h"
 #include "apps/system/SettingsApp.h"
 #include "apps/system/HelpApp.h"
@@ -112,7 +114,9 @@ static const RegEntry REGISTRY[] = {
     {TOOLS, "tools.webui",     "Web UI",    Ico::Wifi,   []{ return new WebUIApp();      }},
     {TOOLS, "tools.power",     "Power",     Ico::System, []{ return new PowerApp();      }},
 
-    {GAMES, "games.snake", "Snake", Ico::Games, []{ return new SnakeApp(); }},
+    {GAMES, "games.snake",    "Snake",    Ico::Games, []{ return new SnakeApp();    }},
+    {GAMES, "games.breakout", "Breakout", Ico::Games, []{ return new BreakoutApp(); }},
+    {GAMES, "games.dino",     "Dino Run", Ico::Games, []{ return new DinoApp();     }},
 };
 static constexpr int REGISTRY_N = (int)(sizeof(REGISTRY) / sizeof(REGISTRY[0]));
 
@@ -175,22 +179,22 @@ void setup() {
     Input::begin();
     SerialCli::begin();
 
-    // splash: mascot + name
+    // splash: name + big mascot + version
     {
         const Palette& p = theme();
         UI::clear();
-        Icons::mascot(SCREEN_W/2, SCREEN_H/2 + 6, p.text, p.bg, false);
-        M5.Display.setFont(&fonts::Font0);
         M5.Display.setTextDatum(middle_center);
-        M5.Display.setTextColor(p.text, p.bg);
-        M5.Display.setTextSize(2);
-        M5.Display.drawString(FW_NAME, SCREEN_W/2, 26);
         M5.Display.setTextSize(1);
+        M5.Display.setFont(&fonts::FreeSansBold12pt7b);
+        M5.Display.setTextColor(p.text, p.bg);
+        M5.Display.drawString(FW_NAME, SCREEN_W/2, 22);
+        Icons::mascot(SCREEN_W/2, SCREEN_H - 24, p.text, p.bg, false, 1.3f);
+        M5.Display.setFont(&fonts::Font0);
         M5.Display.setTextColor(p.textDim, p.bg);
-        M5.Display.drawString("v" FW_VERSION, SCREEN_W/2, SCREEN_H - 14);
+        M5.Display.drawString("v" FW_VERSION, SCREEN_W/2, SCREEN_H - 9);
         if (settings.sound) { M5.Speaker.tone(1800,80); delay(90);
                               M5.Speaker.tone(2600,120); }
-        delay(900);
+        delay(650);
     }
 
     if (settings.pinEnabled && settings.pin[0]) {
